@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Energy Telemetry Logs</h2>
+    <a href="{% url 'telemetry_create' %}" class="btn btn-success">+ Log Telemetry Reading</a>
+</div>
+
+{% if records %}
+    <div class="table-responsive bg-white rounded shadow-sm p-3">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>System</th>
+                    <th>Recorded At</th>
+                    <th>Solar Gen (W)</th>
+                    <th>Consumption (W)</th>
+                    <th>Battery (%)</th>
+                    <th>Grid Usage (W)</th>
+                    <th>Power Source</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in records %}
+                <tr>
+                    <td class="fw-semibold">{{ item.solar_system.system_identifier }}</td>
+                    <td>{{ item.recorded_at|date:"M d, Y H:i" }}</td>
+                    <td>{{ item.solar_generation_w }} W</td>
+                    <td>{{ item.household_consumption_w }} W</td>
+                    <td>{{ item.battery_level_pct }}%</td>
+                    <td>{{ item.grid_usage_w }} W</td>
+                    <td>
+                        {% if item.power_source == "SOLAR" %}
+                            <span class="badge bg-success">SOLAR</span>
+                        {% elif item.power_source == "GRID" %}
+                            <span class="badge bg-warning text-dark">GRID</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">BATTERY</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'telemetry_update' item.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a href="{% url 'telemetry_delete' item.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        No energy telemetry readings recorded yet. Make sure you have a registered solar system, then click <strong>+ Log Telemetry Reading</strong>.
+    </div>
+{% endif %}
+{% endblock %}
