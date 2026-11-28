@@ -1,14 +1,41 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h2>Welcome, {{ user.first_name|default:user.username }}!</h2>
-<ul>
-    <li>Role: {{ user.get_role_display }}</li>
-    <li>Course: {{ user.course|default:"Not set" }}</li>
-    <li>Members: {{ member_count }}</li>
-    <li>Last login: {{ user.last_login|date:"M d, Y" }}</li>
-</ul>
-{% if is_admin %}
-    <a href="{% url 'admin_panel' %}">Open admin panel</a>
-{% endif %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2>Welcome, {{ user.first_name|default:user.username }}!</h2>
+        <p class="text-muted mb-3">Role: {{ user.get_role_display }} | Course: {{ user.course|default:"Not set" }}</p>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <small class="text-muted d-block">Active Solar System</small>
+                    {% if active_system %}
+                        <strong>{{ active_system.system_name }}</strong> ({{ active_system.system_identifier }})
+                    {% else %}
+                        <span class="text-warning">None active</span> — <a href="{% url 'system_create' %}">Register one</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <small class="text-muted d-block">Total Registered Systems</small>
+                    <strong>{{ systems_count }}</strong>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <small class="text-muted d-block">Platform Members</small>
+                    <strong>{{ member_count }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <a href="{% url 'system_list' %}" class="btn btn-success">Manage Solar Systems</a>
+            {% if is_admin %}
+                <a href="{% url 'admin_panel' %}" class="btn btn-outline-dark">Open Admin Panel</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
 {% endblock %}
