@@ -5,7 +5,7 @@
         <h2>Welcome, {{ user.first_name|default:user.username }}!</h2>
         <p class="text-muted mb-3">Role: {{ user.get_role_display }} | Course: {{ user.course|default:"Not set" }}</p>
 
-        <div class="row g-3">
+        <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <div class="p-3 bg-light rounded border">
                     <small class="text-muted d-block">Active Solar System</small>
@@ -18,20 +18,56 @@
             </div>
             <div class="col-md-4">
                 <div class="p-3 bg-light rounded border">
-                    <small class="text-muted d-block">Total Registered Systems</small>
-                    <strong>{{ systems_count }}</strong>
+                    <small class="text-muted d-block">Total Telemetry Logs</small>
+                    <strong>{{ telemetry_count }}</strong>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="p-3 bg-light rounded border">
-                    <small class="text-muted d-block">Platform Members</small>
-                    <strong>{{ member_count }}</strong>
+                    <small class="text-muted d-block">Current Power Source</small>
+                    {% if latest_telemetry %}
+                        <span class="badge bg-success">{{ latest_telemetry.power_source }}</span>
+                    {% else %}
+                        <span class="text-muted">No readings yet</span>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
-        <div class="mt-4 d-flex gap-2">
-            <a href="{% url 'system_list' %}" class="btn btn-success">Manage Solar Systems</a>
+        {% if latest_telemetry %}
+        <h5 class="mb-3">Latest Energy Reading ({{ latest_telemetry.recorded_at|date:"M d, Y H:i" }})</h5>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="p-3 border rounded text-center">
+                    <small class="text-muted d-block">Solar Generation</small>
+                    <strong class="fs-5 text-success">{{ latest_telemetry.solar_generation_w }} W</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded text-center">
+                    <small class="text-muted d-block">Household Consumption</small>
+                    <strong class="fs-5">{{ latest_telemetry.household_consumption_w }} W</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded text-center">
+                    <small class="text-muted d-block">Battery Level</small>
+                    <strong class="fs-5 text-primary">{{ latest_telemetry.battery_level_pct }}%</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 border rounded text-center">
+                    <small class="text-muted d-block">Grid Usage</small>
+                    <strong class="fs-5 text-warning">{{ latest_telemetry.grid_usage_w }} W</strong>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'telemetry_create' %}" class="btn btn-success">+ Log Telemetry Reading</a>
+            <a href="{% url 'telemetry_list' %}" class="btn btn-outline-success">View All Logs</a>
+            <a href="{% url 'system_list' %}" class="btn btn-outline-secondary">Manage Solar Systems</a>
             {% if is_admin %}
                 <a href="{% url 'admin_panel' %}" class="btn btn-outline-dark">Open Admin Panel</a>
             {% endif %}
