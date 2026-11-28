@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body">
+                <h3 class="card-title text-danger">Delete Telemetry Reading</h3>
+                <p>Are you sure you want to delete the reading for <strong>{{ object.solar_system.system_identifier }}</strong> recorded at <strong>{{ object.recorded_at|date:"M d, Y H:i" }}</strong>?</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                    <a href="{% url 'telemetry_list' %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
