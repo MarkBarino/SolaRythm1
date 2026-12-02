@@ -23,9 +23,8 @@ class SolarSystemForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         self.instance.user = self.user
-        self.instance.status = cleaned_data.get("status")
-        self.instance.clean()
         return cleaned_data
+
 
 class EnergyTelemetryForm(forms.ModelForm):
     class Meta:
@@ -61,4 +60,4 @@ class EnergyTelemetryForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         if user:
-            self.fields["solar_system"].queryset = SolarSystem.objects.filter(user=user)        
+            self.fields["solar_system"].queryset = SolarSystem.objects.filter(user=user)
