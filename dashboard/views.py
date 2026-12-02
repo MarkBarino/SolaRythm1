@@ -112,6 +112,19 @@ class EnergyTelemetryCreateView(LoginRequiredMixin, CreateView):
     template_name = "dashboard/telemetry_form.html"
     success_url = reverse_lazy("telemetry_list")
 
+    def get_initial(self):
+        initial = super().get_initial()
+        active_system = SolarSystem.objects.filter(
+            user=self.request.user, status=SolarSystem.Status.ACTIVE
+        ).first()
+        if active_system:
+            initial["solar_system"] = active_system
+        else:
+            first_system = SolarSystem.objects.filter(user=self.request.user).first()
+            if first_system:
+                initial["solar_system"] = first_system
+        return initial    
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
