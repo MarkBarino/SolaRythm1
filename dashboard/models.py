@@ -6,6 +6,24 @@ from django.db import models
 from django.utils import timezone
 
 class SolarSystem(models.Model):
+    class SolarType(models.TextChoices):
+        GRID_TIED = "GRID_TIED", "Grid-tied"
+        OFF_GRID = "OFF_GRID", "Off-grid"
+        HYBRID = "HYBRID", "Hybrid"
+
+    class Currency(models.TextChoices):
+        PHP = "PHP", "PHP"
+        USD = "USD", "USD"
+        CNY = "CNY", "CNY"
+        SGD = "SGD", "SGD"
+        MYR = "MYR", "MYR"
+        INR = "INR", "INR"
+        EUR = "EUR", "EUR"
+        GBP = "GBP", "GBP"
+        AUD = "AUD", "AUD"
+        CAD = "CAD", "CAD"
+        JPY = "JPY", "JPY"
+
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
         INACTIVE = "INACTIVE", "Inactive"
@@ -17,6 +35,14 @@ class SolarSystem(models.Model):
     )
     system_identifier = models.CharField(max_length=50, unique=True)
     system_name = models.CharField(max_length=100)
+    solar_type = models.CharField(max_length=30, choices=SolarType.choices)
+    electricity_rate_per_kwh = models.DecimalField(
+        max_digits=12, decimal_places=4, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    billing_currency = models.CharField(
+        max_length=3, choices=Currency.choices, blank=True, default=""
+    )
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -41,6 +67,15 @@ class SolarSystem(models.Model):
         
 
 class EnergyTelemetry(models.Model):
+    class InputMethod(models.TextChoices):
+        MANUAL = "MANUAL", "Manual entry"
+        DEVICE = "DEVICE", "Device"
+
+    class TrackingStatus(models.TextChoices):
+        TRACKING = "TRACKING", "Tracking"
+        PARKED = "PARKED", "Parked"
+        ATTENTION = "ATTENTION", "Needs attention"
+
     class PowerSource(models.TextChoices):
         SOLAR = "SOLAR", "Solar"
         GRID = "GRID", "Grid"
@@ -71,6 +106,28 @@ class EnergyTelemetry(models.Model):
         choices=PowerSource.choices,
         default=PowerSource.SOLAR,
     )
+    input_method = models.CharField(
+        max_length=10, choices=InputMethod.choices, default=InputMethod.MANUAL
+    )
+    sun_azimuth_deg = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(360)],
+    )
+    sun_elevation_deg = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    panel_azimuth_deg = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(360)],
+    )
+    panel_tilt_deg = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(90)],
+    )
+    tracking_status = models.CharField(
+        max_length=10, choices=TrackingStatus.choices, blank=True, default=""
+    )
 
     def clean(self):
         # BR-13: A telemetry record cannot have a future recorded timestamp
@@ -89,4 +146,4 @@ class EnergyTelemetry(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.solar_system.system_identifier} @ {self.recorded_at:%Y-%m-%d %H:%M} ({self.power_source})"        
+        return f"{self.solar_system.system_identifier} @ {self.recorded_at:%Y-%m-%d %H:%M} ({self.power_source})"

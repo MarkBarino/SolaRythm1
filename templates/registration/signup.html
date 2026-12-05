@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h2>Create your account</h2>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Sign up</button>
-</form>
+<div class="row justify-content-center py-lg-4"><div class="col-xl-9"><div class="auth-shell row g-0">
+    <div class="col-md-5"><div class="auth-aside"><div><a class="navbar-brand fw-bold text-decoration-none" href="{% url 'dashboard' %}" style="color:var(--ink)"><span class="brand-mark">☼</span>SolaRythm</a><div class="eyebrow mt-5">Start with the sun</div><h2 class="display-6 fw-bold mt-3">Build a brighter energy picture.</h2><p class="text-muted mt-3">Create your workspace to manage your solar system and follow its energy readings.</p></div><div class="mono small text-muted">YOUR ENERGY. YOUR RHYTHM.</div></div></div>
+    <div class="col-md-7"><div class="auth-content"><div class="eyebrow mb-2">Join SolaRythm</div><h1 class="h2 fw-bold mb-2">Create your account</h1><p class="text-muted mb-4">After sign-up, you’ll register your solar system before opening the dashboard.</p>
+        <div class="small text-muted p-3 mb-3 rounded" style="background:rgba(255,255,255,.03);border:1px solid var(--line)">Password guide: use at least 8 characters and avoid common passwords. Your password can match your username.</div>
+        {% if form.errors %}<div class="alert alert-danger" role="alert"><strong>Some details need attention.</strong> Review the highlighted fields below.</div>{% endif %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-success">Create account <span aria-hidden="true">→</span></button></form>
+        <p class="text-muted small mt-4 mb-0">Already registered? <a href="{% url 'login' %}" style="color:var(--lime)">Log in</a></p>
+    </div></div>
+</div></div></div>
 {% endblock %}

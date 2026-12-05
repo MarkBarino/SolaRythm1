@@ -1,22 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Energy Telemetry Logs</h2>
-    <a href="{% url 'telemetry_create' %}" class="btn btn-success">+ Log Telemetry Reading</a>
-</div>
+<div class="page-heading"><div><div class="eyebrow mb-2">Energy data / history</div><h1 class="h2 fw-bold mb-1">Telemetry readings</h1><p class="text-muted mb-0">A record of how your solar system generates and uses power.</p></div><a href="{% url 'telemetry_create' %}" class="btn btn-success">＋ Log a reading</a></div>
 
 {% if records %}
-    <div class="table-responsive bg-white rounded shadow-sm p-3">
+    <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>System</th>
                     <th>Recorded At</th>
-                    <th>Solar Gen (W)</th>
-                    <th>Consumption (W)</th>
+                    <th>Generation</th>
+                    <th>Consumption</th>
                     <th>Battery (%)</th>
                     <th>Grid Usage (W)</th>
                     <th>Power Source</th>
+                    <th>Input</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
@@ -38,6 +36,7 @@
                             <span class="badge bg-info text-dark">BATTERY</span>
                         {% endif %}
                     </td>
+                    <td><span class="badge {% if item.input_method == 'DEVICE' %}bg-success{% else %}bg-secondary{% endif %}">{{ item.get_input_method_display }}</span></td>
                     <td class="text-end">
                         <a href="{% url 'telemetry_update' item.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
                         <a href="{% url 'telemetry_delete' item.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
@@ -48,8 +47,6 @@
         </table>
     </div>
 {% else %}
-    <div class="alert alert-info">
-        No energy telemetry readings recorded yet. Make sure you have a registered solar system, then click <strong>+ Log Telemetry Reading</strong>.
-    </div>
+    <div class="empty-state"><div class="display-6 mb-3" style="color:var(--lime)">☼</div><h2 class="h4">No readings in your timeline yet</h2><p class="text-muted">Register a solar system, then add its first energy reading here.</p><a href="{% url 'telemetry_create' %}" class="btn btn-success mt-2">＋ Add first reading</a></div>
 {% endif %}
 {% endblock %}
