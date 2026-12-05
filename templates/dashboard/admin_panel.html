@@ -1,2 +1,40 @@
 {% extends "base.html" %}
-{% block content %}<h2>Admin Panel</h2>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow mb-2">Platform operations / administrator</div><h1 class="h2 fw-bold mb-1">Admin overview</h1><p class="text-muted mb-0">Review accounts, solar installations, and energy activity across SolaRythm.</p></div>
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="btn btn-outline-success">Open Django admin ↗</a>{% endif %}
+</div>
+
+<section class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">User accounts</div><div class="stat-value">{{ total_users }}</div><div class="small text-muted mt-2">{{ student_count }} students · {{ admin_count }} administrators</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Solar systems</div><div class="stat-value">{{ system_count }}</div><div class="small text-muted mt-2">{{ active_system_count }} active · {{ inactive_system_count }} inactive</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Telemetry readings</div><div class="stat-value">{{ telemetry_count }}</div><div class="small text-muted mt-2">{{ recent_reading_count }} in the last 7 days</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Admin access</div><div class="h5 mb-2">{% if user.is_staff %}<span style="color:var(--lime)">Staff enabled</span>{% else %}Panel only{% endif %}</div><div class="small text-muted">Role: {{ user.get_role_display }}</div></div></div>
+</section>
+
+<section class="surface-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="eyebrow mb-2">Accounts / roles</div><h2 class="h4 mb-0">Users</h2></div>
+        {% if user.is_staff %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:accounts_customuser_changelist' %}">Manage roles and accounts ↗</a>{% endif %}</div>
+    <form method="get" class="d-flex gap-2 mb-3"><label class="visually-hidden" for="user-search">Search users</label><input id="user-search" class="form-control" type="search" name="users" value="{{ user_query }}" placeholder="Search username, name, or email"><button class="btn btn-outline-success" type="submit">Search</button></form>
+    {% if users %}<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th></tr></thead><tbody>
+        {% for account in users %}<tr><td class="fw-semibold">{{ account.get_full_name|default:account.username }}</td><td>{{ account.email|default:"—" }}</td><td><span class="badge {% if account.role == 'ADMIN' %}bg-success{% else %}bg-secondary{% endif %}">{{ account.get_role_display }}</span></td><td>{{ account.date_joined|date:"M d, Y" }}</td><td>{% if account.is_active %}<span style="color:var(--lime)">Active</span>{% else %}<span class="text-muted">Disabled</span>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state py-4"><p class="text-muted mb-0">No users match that search.</p></div>{% endif %}
+</section>
+
+<section class="surface-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="eyebrow mb-2">Installations / ownership</div><h2 class="h4 mb-0">Solar systems</h2></div>
+        {% if user.is_staff %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:dashboard_solarsystem_changelist' %}">Manage systems ↗</a>{% endif %}</div>
+    <form method="get" class="d-flex gap-2 mb-3"><label class="visually-hidden" for="system-search">Search systems</label><input id="system-search" class="form-control" type="search" name="systems" value="{{ system_query }}" placeholder="Search system, ID, or owner"><button class="btn btn-outline-success" type="submit">Search</button></form>
+    {% if systems %}<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>System</th><th>Identifier</th><th>Owner</th><th>Type</th><th>Status</th><th>Added</th></tr></thead><tbody>
+        {% for system in systems %}<tr><td class="fw-semibold">{{ system.system_name }}</td><td class="mono">{{ system.system_identifier }}</td><td>{{ system.user.username }}</td><td>{{ system.get_solar_type_display|default:system.solar_type }}</td><td>{% if system.status == 'ACTIVE' %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td><td>{{ system.created_at|date:"M d, Y" }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state py-4"><p class="text-muted mb-0">No systems match that search.</p></div>{% endif %}
+</section>
+
+<section class="surface-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="eyebrow mb-2">Energy records / activity</div><h2 class="h4 mb-0">Recent telemetry</h2></div>
+        {% if user.is_staff %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:dashboard_energytelemetry_changelist' %}">Manage telemetry ↗</a>{% endif %}</div>
+    <form method="get" class="d-flex gap-2 mb-3"><label class="visually-hidden" for="telemetry-search">Search telemetry</label><input id="telemetry-search" class="form-control" type="search" name="telemetry" value="{{ telemetry_query }}" placeholder="Search system, owner, or power source"><button class="btn btn-outline-success" type="submit">Search</button></form>
+    {% if readings %}<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Recorded</th><th>System</th><th>Owner</th><th>Generation</th><th>Home use</th><th>Battery</th><th>Source</th></tr></thead><tbody>
+        {% for reading in readings %}<tr><td>{{ reading.recorded_at|date:"M d, Y H:i" }}</td><td class="fw-semibold">{{ reading.solar_system.system_name }}</td><td>{{ reading.solar_system.user.username }}</td><td>{{ reading.solar_generation_w|floatformat:0 }} W</td><td>{{ reading.household_consumption_w|floatformat:0 }} W</td><td>{{ reading.battery_level_pct|floatformat:0 }}%</td><td>{{ reading.get_power_source_display }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state py-4"><p class="text-muted mb-0">No telemetry readings match that search.</p></div>{% endif %}
+</section>
+{% endblock %}
