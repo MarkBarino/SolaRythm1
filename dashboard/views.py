@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from datetime import timedelta
 from decimal import Decimal
 from django.db import transaction
-from django.db.models import Avg, Count, Max
+from django.db.models import Avg, Count, Max, Q
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.urls import reverse_lazy
@@ -18,6 +18,59 @@ class AdminPanelView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
 
     def test_func(self):
         return self.request.user.role == CustomUser.Role.ADMIN
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user_query = self.request.GET.get("users", "").strip()
+        system_query = self.request.GET.get("systems", "").strip()
+        telemetry_query = self.request.GET.get("telemetry", "").strip()
+
+        users = CustomUser.objects.all().order_by("-date_joined")
+        if user_query:
+            users = users.filter(
+                Q(username__icontains=user_query)
+                | Q(email__icontains=user_query)
+                | Q(first_name__icontains=user_query)
+                | Q(last_name__icontains=user_query)
+            )
+
+        systems = SolarSystem.objects.select_related("user").all().order_by("-created_at")
+        if system_query:
+            systems = systems.filter(
+                Q(system_name__icontains=system_query)
+                | Q(system_identifier__icontains=system_query)
+                | Q(user__username__icontains=system_query)
+            )
+
+        readings = EnergyTelemetry.objects.select_related("solar_system", "solar_system__user").all()
+        if telemetry_query:
+            readings = readings.filter(
+                Q(solar_system__system_name__icontains=telemetry_query)
+                | Q(solar_system__system_identifier__icontains=telemetry_query)
+                | Q(solar_system__user__username__icontains=telemetry_query)
+                | Q(power_source__icontains=telemetry_query)
+            )
+        readings = readings.order_by("-recorded_at")
+
+        context.update({
+            "total_users": CustomUser.objects.count(),
+            "student_count": CustomUser.objects.filter(role=CustomUser.Role.STUDENT).count(),
+            "admin_count": CustomUser.objects.filter(role=CustomUser.Role.ADMIN).count(),
+            "active_system_count": SolarSystem.objects.filter(status=SolarSystem.Status.ACTIVE).count(),
+            "inactive_system_count": SolarSystem.objects.filter(status=SolarSystem.Status.INACTIVE).count(),
+            "system_count": SolarSystem.objects.count(),
+            "telemetry_count": EnergyTelemetry.objects.count(),
+            "recent_reading_count": EnergyTelemetry.objects.filter(
+                recorded_at__gte=timezone.now() - timedelta(days=7)
+            ).count(),
+            "users": users[:8],
+            "systems": systems[:8],
+            "readings": readings[:10],
+            "user_query": user_query,
+            "system_query": system_query,
+            "telemetry_query": telemetry_query,
+        })
+        return context
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
