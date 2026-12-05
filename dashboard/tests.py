@@ -56,6 +56,9 @@ class SolaRythmHardeningTests(TestCase):
             {
                 "system_identifier": "SR-TEST-002",
                 "system_name": "Garage Array",
+                "solar_type": SolarSystem.SolarType.HYBRID,
+                "electricity_rate_per_kwh": "12.5000",
+                "billing_currency": "PHP",
                 "status": SolarSystem.Status.ACTIVE,
             },
         )
