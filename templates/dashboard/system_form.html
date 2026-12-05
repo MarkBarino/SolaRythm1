@@ -1,25 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="card-title mb-3">
-                    {% if object %}Edit Solar System{% else %}Register Solar System{% endif %}
-                </h3>
-                <form method="post">
-                    {% csrf_token %}
-                    {% if form.non_field_errors %}
-                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-                    {% endif %}
-                    {{ form.as_p }}
-                    <div class="d-flex gap-2 mt-3">
-                        <button type="submit" class="btn btn-success">Save System</button>
-                        <a href="{% url 'system_list' %}" class="btn btn-secondary">Cancel</a>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+<div class="page-heading"><div><div class="eyebrow mb-2">Your installations / setup</div><h1 class="h2 fw-bold mb-1">{% if object %}Update solar system{% else %}Register a system{% endif %}</h1><p class="text-muted mb-0">{% if request.session.solar_setup_onboarding %}This is the final setup step before your dashboard. Add your solar installation below.{% else %}Add an installation to organize its readings.{% endif %}</p></div><a href="{% url 'system_list' %}" class="btn btn-outline-success">← All systems</a></div>
+<div class="row justify-content-center"><div class="col-lg-8"><div class="surface-card p-4 p-md-5"><form method="post">{% csrf_token %}{{ form.as_p }}<div class="d-flex flex-wrap gap-2 mt-4"><button type="submit" class="btn btn-success">Save system</button><a href="{% url 'system_list' %}" class="btn btn-outline-secondary">Cancel</a></div></form></div></div></div>
 {% endblock %}

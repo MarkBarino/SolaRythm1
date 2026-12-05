@@ -1,77 +1,99 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h2>Welcome, {{ user.first_name|default:user.username }}!</h2>
-        <p class="text-muted mb-3">Role: {{ user.get_role_display }} | Course: {{ user.course|default:"Not set" }}</p>
-
-        <div class="row g-3 mb-4">
-            <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <small class="text-muted d-block">Active Solar System</small>
-                    {% if active_system %}
-                        <strong>{{ active_system.system_name }}</strong> ({{ active_system.system_identifier }})
-                    {% else %}
-                        <span class="text-warning">None active</span> — <a href="{% url 'system_create' %}">Register one</a>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <small class="text-muted d-block">Total Telemetry Logs</small>
-                    <strong>{{ telemetry_count }}</strong>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <small class="text-muted d-block">Current Power Source</small>
-                    {% if latest_telemetry %}
-                        <span class="badge bg-success">{{ latest_telemetry.power_source }}</span>
-                    {% else %}
-                        <span class="text-muted">No readings yet</span>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        {% if latest_telemetry %}
-        <h5 class="mb-3">Latest Energy Reading ({{ latest_telemetry.recorded_at|date:"M d, Y H:i" }})</h5>
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="p-3 border rounded text-center">
-                    <small class="text-muted d-block">Solar Generation</small>
-                    <strong class="fs-5 text-success">{{ latest_telemetry.solar_generation_w }} W</strong>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="p-3 border rounded text-center">
-                    <small class="text-muted d-block">Household Consumption</small>
-                    <strong class="fs-5">{{ latest_telemetry.household_consumption_w }} W</strong>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="p-3 border rounded text-center">
-                    <small class="text-muted d-block">Battery Level</small>
-                    <strong class="fs-5 text-primary">{{ latest_telemetry.battery_level_pct }}%</strong>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="p-3 border rounded text-center">
-                    <small class="text-muted d-block">Grid Usage</small>
-                    <strong class="fs-5 text-warning">{{ latest_telemetry.grid_usage_w }} W</strong>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-
-        <div class="d-flex gap-2">
-            <a href="{% url 'telemetry_create' %}" class="btn btn-success">+ Log Telemetry Reading</a>
-            <a href="{% url 'telemetry_list' %}" class="btn btn-outline-success">View All Logs</a>
-            <a href="{% url 'system_list' %}" class="btn btn-outline-secondary">Manage Solar Systems</a>
-            {% if is_admin %}
-                <a href="{% url 'admin_panel' %}" class="btn btn-outline-dark">Open Admin Panel</a>
-            {% endif %}
+<section class="row g-4 align-items-center mb-4">
+    <div class="col-lg-7">
+        <div class="eyebrow mb-3">Solar energy intelligence / 01</div>
+        <h1 class="display-5 fw-bold mb-2">Your energy, <span style="color:var(--lime)">in orbit.</span></h1>
+        <p class="text-muted mb-4">Good to see you, {{ user.first_name|default:user.username }}. Here’s the latest from your solar system.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'telemetry_create' %}" class="btn btn-success px-3">＋ Add a reading</a>
+            <a href="{% url 'telemetry_list' %}" class="btn btn-outline-success px-3">Explore telemetry</a>
         </div>
     </div>
-</div>
+    <div class="col-lg-5 d-none d-md-block"><div class="sun-orbit"><div class="sun-core">☼</div></div></div>
+</section>
+
+<section class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">System status</div>
+        {% if active_system %}<div class="stat-value" style="font-size:1.3rem">{{ active_system.system_name }}</div><div class="text-muted small mt-1">{{ active_system.system_identifier }} · <span style="color:var(--lime)">Active</span></div>
+        {% else %}<div class="stat-value" style="font-size:1.3rem">No system</div><a class="small" style="color:var(--lime)" href="{% url 'system_create' %}">Register a solar system →</a>{% endif %}
+    </div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Solar output</div>
+        {% if latest_telemetry %}<div class="stat-value">{{ latest_telemetry.solar_generation_w|floatformat:0 }}<span class="fs-6 fw-semibold text-muted"> W</span></div><div class="text-muted small mt-1">Latest recorded generation</div>
+        {% else %}<div class="stat-value">—</div><div class="text-muted small">Add your first reading</div>{% endif %}
+    </div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Battery charge</div>
+        {% if latest_telemetry %}<div class="stat-value">{{ latest_telemetry.battery_level_pct|floatformat:0 }}<span class="fs-6 fw-semibold text-muted">%</span></div><div class="progress mt-3" role="progressbar" aria-label="Battery charge" aria-valuenow="{{ latest_telemetry.battery_level_pct }}" aria-valuemin="0" aria-valuemax="100" style="height:5px;background:#263d38"><div class="progress-bar" style="width:{{ latest_telemetry.battery_level_pct }}%;background:var(--mint)"></div></div>
+        {% else %}<div class="stat-value">—</div><div class="text-muted small">No readings yet</div>{% endif %}
+    </div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Power source</div>
+        {% if latest_telemetry %}<div class="stat-value" style="font-size:1.55rem;color:var(--lime)">{{ latest_telemetry.get_power_source_display }}</div><div class="text-muted small mt-1">{{ telemetry_count }} total readings</div>
+        {% else %}<div class="stat-value" style="font-size:1.55rem">Awaiting data</div><div class="text-muted small mt-1">{{ telemetry_count }} total readings</div>{% endif %}
+    </div></div>
+</section>
+
+<section class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card h-100"><div class="eyebrow mb-3">Reading freshness</div>
+        {% if data_freshness == "fresh" %}<div class="h5 mb-1" style="color:var(--lime)">Recent data</div><div class="small text-muted">Updated within the last 15 minutes</div>
+        {% elif data_freshness == "stale" %}<div class="h5 mb-1" style="color:#f0bd72">Older reading</div><div class="small text-muted">Latest saved data is over 15 minutes old</div>
+        {% else %}<div class="h5 mb-1">No data yet</div><div class="small text-muted">Log a reading to begin</div>{% endif %}
+    </div></div>
+    <div class="col-md-4"><div class="stat-card h-100"><div class="eyebrow mb-3">Device link</div>
+        {% if device_status == "connected" %}<div class="h5 mb-1" style="color:var(--lime)">● Connected</div><div class="small text-muted">Last device report {{ device_last_seen.recorded_at|timesince }} ago</div>
+        {% elif device_status == "offline" %}<div class="h5 mb-1" style="color:#f0bd72">● Offline</div><div class="small text-muted">Last device report {{ device_last_seen.recorded_at|timesince }} ago</div>
+        {% else %}<div class="h5 mb-1">Manual mode</div><div class="small text-muted">No device reports recorded for this system</div>{% endif %}
+    </div></div>
+    <div class="col-md-4"><div class="stat-card h-100"><div class="eyebrow mb-3">Panel tracking</div>
+        {% if latest_telemetry and latest_telemetry.tracking_status %}<div class="h5 mb-1" style="color:var(--mint)">{{ latest_telemetry.get_tracking_status_display }}</div>
+        {% if latest_telemetry.panel_azimuth_deg != None %}<div class="small text-muted">Panel {{ latest_telemetry.panel_azimuth_deg }}° azimuth{% if latest_telemetry.panel_tilt_deg != None %} · {{ latest_telemetry.panel_tilt_deg }}° tilt{% endif %}</div>{% endif %}
+        {% if latest_telemetry.sun_azimuth_deg != None %}<div class="small text-muted">Sun {{ latest_telemetry.sun_azimuth_deg }}° azimuth{% if latest_telemetry.sun_elevation_deg != None %} · {{ latest_telemetry.sun_elevation_deg }}° elevation{% endif %}</div>{% endif %}
+        {% else %}<div class="h5 mb-1">No tracking data</div><div class="small text-muted">Tracking readings appear here when supplied by a compatible device.</div>{% endif %}
+    </div></div>
+</section>
+
+<section class="row g-3">
+    <div class="col-lg-8"><div class="surface-card p-4 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+            <div><div class="eyebrow mb-2">Live energy snapshot</div><h2 class="h4 mb-0">Latest reading</h2></div>
+            {% if latest_telemetry %}<span class="mono small text-muted">{{ latest_telemetry.recorded_at|date:"M d, Y · H:i" }}</span>{% endif %}
+        </div>
+        {% if latest_telemetry %}
+        <div class="row g-3">
+            <div class="col-sm-4"><div class="stat-card"><div class="text-muted small mb-2">Generation</div><div class="h4 mb-0" style="color:var(--lime)">{{ latest_telemetry.solar_generation_w|floatformat:0 }} <small class="fs-6 text-muted">W</small></div></div></div>
+            <div class="col-sm-4"><div class="stat-card"><div class="text-muted small mb-2">Home consumption</div><div class="h4 mb-0">{{ latest_telemetry.household_consumption_w|floatformat:0 }} <small class="fs-6 text-muted">W</small></div></div></div>
+            <div class="col-sm-4"><div class="stat-card"><div class="text-muted small mb-2">Grid usage</div><div class="h4 mb-0">{{ latest_telemetry.grid_usage_w|floatformat:0 }} <small class="fs-6 text-muted">W</small></div></div></div>
+        </div>
+        {% else %}<div class="py-4 text-center"><div class="display-6 mb-2" style="color:var(--lime)">☼</div><p class="text-muted mb-3">Your dashboard will light up when the first reading arrives.</p><a class="btn btn-success" href="{% url 'telemetry_create' %}">Log your first reading</a></div>{% endif %}
+    </div></div>
+    <div class="col-lg-4"><div class="surface-card p-4 h-100">
+        <div class="eyebrow mb-2">System controls</div><h2 class="h4 mb-4">Your workspace</h2>
+        <a href="{% url 'system_list' %}" class="d-flex justify-content-between align-items-center text-decoration-none py-3 border-bottom" style="color:var(--ink)"><span>Manage solar systems</span><span style="color:var(--lime)">→</span></a>
+        <a href="{% url 'telemetry_list' %}" class="d-flex justify-content-between align-items-center text-decoration-none py-3 border-bottom" style="color:var(--ink)"><span>Browse telemetry logs</span><span style="color:var(--lime)">→</span></a>
+        {% if is_admin %}<a href="{% url 'admin_panel' %}" class="d-flex justify-content-between align-items-center text-decoration-none py-3" style="color:var(--ink)"><span>Admin panel</span><span style="color:var(--lime)">→</span></a>{% endif %}
+        <div class="mt-4 pt-3 border-top"><div class="eyebrow mb-2">Operator profile</div><div class="small text-muted">{{ user.get_role_display }}{% if user.course %} · {{ user.course }}{% endif %}</div></div>
+    </div></div>
+</section>
+<section class="surface-card p-4 mt-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="eyebrow mb-2">30-day performance</div><h2 class="h4 mb-0">Longer-term energy summary</h2><p class="small text-muted mt-2 mb-0">Daily average power from {{ summary.reading_count }} readings for {{ summary_system.system_name }}.</p></div><span class="small text-muted">Since {{ summary_start|date:"M d" }}</span></div>
+    {% if summary.reading_count %}
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Avg. solar output</div><div class="stat-value">{{ summary.average_generation|floatformat:0 }} <span class="fs-6 text-muted">W</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Peak solar output</div><div class="stat-value">{{ summary.peak_generation|floatformat:0 }} <span class="fs-6 text-muted">W</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Avg. home use</div><div class="stat-value">{{ summary.average_consumption|floatformat:0 }} <span class="fs-6 text-muted">W</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="stat-card h-100"><div class="eyebrow mb-3">Estimated monthly bill</div>
+            {% if estimated_monthly_bill != None %}<div class="stat-value" style="font-size:1.6rem">{{ summary_system.billing_currency }} {{ estimated_monthly_bill|floatformat:2 }}</div><div class="small text-muted">About {{ estimated_monthly_kwh|floatformat:1 }} kWh × {{ summary_system.electricity_rate_per_kwh|floatformat:4 }} / kWh</div>
+            {% else %}<div class="h5">Rate not set</div><a class="small" style="color:var(--lime)" href="{% url 'system_update' summary_system.pk %}">Add your electricity rate →</a>{% endif %}
+        </div></div>
+    </div>
+    <div class="small text-muted mb-3">Bill estimate assumes the average recorded grid draw continues 24 hours a day for 30 days. It is a rough estimate and excludes fixed fees, taxes, and other charges.</div>
+    {% endif %}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="eyebrow mb-2">Reading-by-reading trend</div><h3 class="h5 mb-0">Generation vs. consumption</h3></div><span class="small text-muted">Last {{ chart_data.labels|length }} saved readings</span></div>
+    {% if chart_data.labels %}<div style="height:300px"><canvas id="energyChart" aria-label="Solar generation and household consumption chart" role="img"></canvas></div>
+    {{ chart_data|json_script:"energy-chart-data" }}
+    {% else %}<div class="empty-state"><p class="text-muted mb-0">Your trend chart will appear after you add readings.</p></div>{% endif %}
+</section>
+{% if chart_data.labels %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script>
+const energyData = JSON.parse(document.getElementById('energy-chart-data').textContent);
+new Chart(document.getElementById('energyChart'), {type:'line',data:{labels:energyData.labels,datasets:[{label:'Solar generation (W)',data:energyData.generation,borderColor:'#c8f169',backgroundColor:'rgba(200,241,105,.12)',fill:true,tension:.35,pointRadius:2},{label:'Home consumption (W)',data:energyData.consumption,borderColor:'#73e0bd',backgroundColor:'transparent',tension:.35,pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#c7d7d3',usePointStyle:true}}},scales:{x:{ticks:{color:'#8ea5a4',maxRotation:0,autoSkip:true},grid:{color:'rgba(181,220,204,.08)'}},y:{beginAtZero:true,title:{display:true,text:'Watts',color:'#8ea5a4'},ticks:{color:'#8ea5a4'},grid:{color:'rgba(181,220,204,.08)'}}}}});
+</script>{% endif %}
 {% endblock %}

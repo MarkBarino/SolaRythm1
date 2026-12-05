@@ -1,6 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from datetime import timedelta
+from decimal import Decimal
 from django.db import transaction
+from django.db.models import Avg, Count, Max
+from django.shortcuts import redirect
+from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, TemplateView, UpdateView
 from accounts.models import CustomUser
@@ -18,6 +23,14 @@ class AdminPanelView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = "dashboard/home.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not SolarSystem.objects.filter(
+            user=request.user
+        ).exists():
+            messages.info(request, "Register a solar system before opening your dashboard.")
+            return redirect("system_create")
+        return super().dispatch(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user_systems = SolarSystem.objects.filter(user=self.request.user)
@@ -31,7 +44,57 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context["active_system"] = active_system
         context["systems_count"] = user_systems.count()
         context["latest_telemetry"] = user_telemetry.order_by("-recorded_at").first()
+        latest = context["latest_telemetry"]
+        context["data_freshness"] = (
+            "fresh" if latest and (timezone.now() - latest.recorded_at).total_seconds() <= 15 * 60
+            else "stale" if latest else "none"
+        )
         context["telemetry_count"] = user_telemetry.count()
+        summary_system = active_system or user_systems.order_by("-created_at").first()
+        summary_start = timezone.now() - timedelta(days=30)
+        summary_records = EnergyTelemetry.objects.filter(
+            solar_system=summary_system, recorded_at__gte=summary_start
+        )
+        summary = summary_records.aggregate(
+            reading_count=Count("id"),
+            average_generation=Avg("solar_generation_w"),
+            peak_generation=Max("solar_generation_w"),
+            average_consumption=Avg("household_consumption_w"),
+            average_grid=Avg("grid_usage_w"),
+        )
+        context["summary_system"] = summary_system
+        context["summary"] = summary
+        context["summary_start"] = summary_start
+        context["estimated_monthly_kwh"] = None
+        context["estimated_monthly_bill"] = None
+        if summary["average_grid"] is not None:
+            # Approximation: sample-average grid draw is assumed to continue 24 hours/day for 30 days.
+            context["estimated_monthly_kwh"] = (
+                summary["average_grid"] * Decimal("24") * Decimal("30") / Decimal("1000")
+            )
+            if summary_system.electricity_rate_per_kwh is not None and summary_system.billing_currency:
+                context["estimated_monthly_bill"] = (
+                    context["estimated_monthly_kwh"] * summary_system.electricity_rate_per_kwh
+                )
+        history = list(user_telemetry.order_by("-recorded_at")[:24])
+        history.reverse()
+        context["chart_data"] = {
+            "labels": [item.recorded_at.strftime("%b %d, %H:%M") for item in history],
+            "generation": [float(item.solar_generation_w) for item in history],
+            "consumption": [float(item.household_consumption_w) for item in history],
+        }
+        device_latest = None
+        if active_system:
+            device_latest = EnergyTelemetry.objects.filter(
+                solar_system=active_system, input_method=EnergyTelemetry.InputMethod.DEVICE
+            ).order_by("-recorded_at").first()
+        context["device_last_seen"] = device_latest
+        if not device_latest:
+            context["device_status"] = "manual"
+        elif (timezone.now() - device_latest.recorded_at).total_seconds() <= 15 * 60:
+            context["device_status"] = "connected"
+        else:
+            context["device_status"] = "offline"
         return context
 
 
@@ -51,6 +114,11 @@ class SolarSystemCreateView(LoginRequiredMixin, CreateView):
     form_class = SolarSystemForm
     template_name = "dashboard/system_form.html"
     success_url = reverse_lazy("system_list")
+
+    def get_success_url(self):
+        if self.request.session.pop("solar_setup_onboarding", False):
+            return reverse_lazy("dashboard")
+        return super().get_success_url()
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
